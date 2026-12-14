@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Deutsch B2</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg: var(--tg-theme-bg-color,#ffffff);
+  --text: var(--tg-theme-text-color,#1a1a1a);
+  --hint: var(--tg-theme-hint-color,#8a8a8a);
+  --btn: var(--tg-theme-button-color,#2a7ae2);
+  --btn-text: var(--tg-theme-button-text-color,#ffffff);
+  --card: var(--tg-theme-secondary-bg-color,#f2f2f5);
+  --ok:#2fa84f; --bad:#e0483e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+.screen{display:none;padding:16px;max-width:520px;margin:0 auto;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+h1{font-size:26px;margin:8px 0 4px}
+.sub{color:var(--hint);margin:0 0 8px;font-size:14px}
+.menu-btn{display:block;width:100%;text-align:left;background:var(--card);color:var(--text);border:none;border-radius:14px;padding:16px;margin-bottom:12px;font-size:17px;font-weight:600;cursor:pointer}
+.menu-btn small{display:block;color:var(--hint);font-size:13px;font-weight:400;margin-top:4px}
+.bar{height:8px;background:var(--card);border-radius:4px;overflow:hidden;margin:6px 0 20px}
+.bar div{height:100%;background:var(--btn);width:0;transition:width .3s}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--hint);font-size:14px;margin-bottom:12px;min-height:28px}
+.back{background:none;border:none;color:var(--btn);font-size:16px;padding:4px 0;cursor:pointer}
+.flash{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--card);border-radius:20px;padding:24px;min-height:280px;cursor:pointer;user-select:none}
+.art{font-size:20px;color:var(--hint);margin-bottom:6px;min-height:24px}
+.word{font-size:30px;font-weight:700;word-break:break-word}
+.trans{font-size:22px;margin-top:16px}
+.tap{color:var(--hint);font-size:13px;margin-top:18px}
+.row{display:flex;gap:10px;margin-top:16px}
+.btn{flex:1;border:none;border-radius:14px;padding:16px;font-size:17px;font-weight:600;cursor:pointer;background:var(--btn);color:var(--btn-text)}
+.btn.bad{background:var(--bad);color:#fff}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.ghost{background:var(--card);color:var(--text)}
+.q{background:var(--card);border-radius:20px;padding:32px 16px;text-align:center;margin-bottom:6px}
+.opt{display:block;width:100%;background:var(--card);color:var(--text);border:2px solid transparent;border-radius:14px;padding:15px;font-size:17px;margin-top:10px;cursor:pointer;text-align:center}
+.opt.right{border-color:var(--ok);background:rgba(47,168,79,.18)}
+.opt.wrong{border-color:var(--bad);background:rgba(224,72,62,.18)}
+.feedback{text-align:center;min-height:24px;margin-top:14px;font-weight:600}
+.stat{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--card);font-size:17px}
+.spacer{flex:1}
+</style>
+</head>
+<body>
+
+<!-- МЕНЮ -->
+<div class="screen active" id="menu">
+  <h1>🇩🇪 Deutsch B2</h1>
+  <p class="sub" id="mProg">Выучено 0 из 0</p>
+  <div class="bar"><div id="mBar"></div></div>
+  <button class="menu-btn" onclick="go('cards')">🃏 Карточки<small>Смотри слово, вспоминай перевод</small></button>
+  <button class="menu-btn" onclick="go('quiz')">✅ Квиз<small>Выбери правильный перевод из 4</small></button>
+  <button class="menu-btn" onclick="go('artikel')">🎯 der / die / das<small>Тренировка артиклей</small></button>
+  <button class="menu-btn" onclick="go('stats')">📊 Прогресс<small>Сколько слов уже выучено</small></button>
+</div>
+
+<!-- КАРТОЧКИ -->
+<div class="screen" id="cards">
+  <div class="top"><button class="back" onclick="go('menu')">‹ Меню</button><span id="cInfo"></span></div>
+  <div class="flash" id="cFlash">
+    <div class="art" id="cArt"></div>
+    <div class="word" id="cWord"></div>
+    <div class="trans" id="cTrans"></div>
+    <div class="tap" id="cTap">Нажми, чтобы перевернуть</div>
+  </div>
+  <div class="row" id="cBtns">
+    <button class="btn bad" id="cNo">Не знаю</button>
+    <button class="btn ok" id="cYes">Знаю</button>
+  </div>
+</div>
+
+<!-- КВИЗ -->
+<div class="screen" id="quiz">
+  <div class="top"><button class="back" onclick="go('menu')">‹ Меню</button><span id="qScore"></span></div>
+  <div class="q"><div class="art" id="qArt"></div><div class="word" id="qWord"></div></div>
+  <div id="qOpts"></div>
+  <div class="feedback" id="qFb"></div>
+</div>
+
+<!-- АРТИКЛИ -->
+<div class="screen" id="artikel">
+  <div class="top"><button class="back" onclick="go('menu')">‹ Меню</button><span id="aScore"></span></div>
+  <div class="q"><div class="word" id="aWord"></div><div class="tap" id="aTrans"></div></div>
+  <div class="row">
+    <button class="btn ghost" data-a="der">der</button>
+    <button class="btn ghost" data-a="die">die</button>
+    <button class="btn ghost" data-a="das">das</button>
+  </div>
+  <div class="feedback" id="aFb"></div>
+</div>
+
+<!-- СТАТИСТИКА -->
+<div class="screen" id="stats">
+  <div class="top"><button class="back" onclick="go('menu')">‹ Меню</button><span></span></div>
+  <h1>Прогресс</h1>
+  <div class="stat"><span>🟢 Выучено</span><b id="sLearned">0</b></div>
+  <div class="stat"><span>🟡 В процессе</span><b id="sMid">0</b></div>
+  <div class="stat"><span>⚪ Новые</span><b id="sNew">0</b></div>
+  <div class="stat"><span>Всего слов</span><b id="sTotal">0</b></div>
+  <div class="spacer"></div>
+  <button class="btn ghost" id="sReset" style="flex:none;margin-top:24px">Сбросить прогресс</button>
+</div>
+
+<script>
+// ====== СЛОВАРЬ ======
+// Формат: [артикль, слово, перевод]. Для не-существительных артикль пустой.
+// ВАЖНО: новые слова добавляй только в КОНЕЦ списка, иначе собьётся сохранённый прогресс.
+const W = [
+  ["die","Voraussetzung","условие, предпосылка"],
+  ["der","Zusammenhang","связь, контекст"],
+  ["die","Auswirkung","последствие, влияние"],
+  ["der","Vorteil","преимущество"],
+  ["der","Nachteil","недостаток"],
+  ["die","Entscheidung","решение (выбор)"],
+  ["die","Herausforderung","вызов, сложная задача"],
+  ["der","Anspruch","право, претензия (на что-то)"],
+  ["die","Bewerbung","заявка, резюме (на работу)"],
+  ["das","Ergebnis","результат"],
+  ["die","Umwelt","окружающая среда"],
+  ["der","Verbraucher","потребитель"],
+  ["die","Gesellschaft","общество"],
+  ["das","Gehalt","зарплата"],
+  ["die","Verantwortung","ответственность"],
+  ["der","Eindruck","впечатление"],
+  ["die","Erfahrung","опыт"],
+  ["das","Verhältnis","отношение, соотношение"],
+  ["die","Ursache","причина"],
+  ["der","Aufwand","затраты, усилия"],
+  ["die","Fähigkeit","способность"],
+  ["das","Vorurteil","предрассудок"],
+  ["die","Lösung","решение (проблемы)"],
+  ["der","Bereich","область, сфера"],
+  ["die","Bedingung","условие"],
+  ["das","Ereignis","событие"],
+  ["die","Meinung","мнение"],
+  ["der","Beitrag","вклад; взнос"],
+  ["die","Behörde","ведомство, госорган"],
+  ["das","Angebot","предложение"],
+  ["","sich auseinandersetzen mit","разбираться с, заниматься (вопросом)"],
+  ["","berücksichtigen","учитывать"],
+  ["","verzichten auf","отказываться от"],
+  ["","beitragen zu","способствовать"],
+  ["","sich beschweren über","жаловаться на"],
+  ["","überzeugen","убеждать"],
+  ["","vermeiden","избегать"],
+  ["","erfordern","требовать"],
+  ["","sich bewerben um","подавать заявку на"],
+  ["","abhängen von","зависеть от"],
+  ["","beeinflussen","влиять"],
+  ["","zunehmen","увеличиваться, расти"],
+  ["","nachdenken über","размышлять о"],
+  ["","sich gewöhnen an","привыкать к"],
+  ["","behaupten","утверждать"],
+  ["","nachhaltig","устойчивый, экологичный"],
+  ["","zuverlässig","надёжный"],
+  ["","umstritten","спорный"],
+  ["","erheblich","значительный"],
+  ["","offensichtlich","очевидно, явный"],
+  ["","vorhanden","имеющийся, в наличии"],
+  ["","anspruchsvoll","требовательный, сложный"],
+  ["","gleichzeitig","одновременно"],
+  ["","dennoch","тем не менее"],
+  ["","allerdings","однако, впрочем"],
+  ["","ausreichend","достаточный"],
+  ["","selbstständig","самостоятельный"],
+  ["","vielfältig","разнообразный"],
+  ["","bewusst","осознанный, сознательно"],
+  ["","zufrieden","довольный"]
+];
+
+// ====== TELEGRAM ======
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTg = !!(tg && tg.initData);
+const cloudOk = inTg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9');
+if (inTg) { tg.ready(); tg.expand(); }
+function hap(type){ try{ if(inTg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(type); }catch(e){} }
+
+// ====== ПРОГРЕСС ======
+// Уровень знания слова 0..4 (как коробки Лейтнера)
+const boxes = new Array(W.length).fill(0);
+const KEY = "progress_v1";
+function save(){
+  const s = boxes.join("");
+  if (cloudOk) { try{ tg.CloudStorage.setItem(KEY, s, ()=>{}); }catch(e){} }
+  try{ localStorage.setItem(KEY, s); }catch(e){}
+}
+function load(cb){
+  let local = null;
+  try{ local = localStorage.getItem(KEY); }catch(e){}
+  const apply = s => {
+    if (s) for (let i=0;i<W.length;i++){ const v=parseInt(s[i],10); boxes[i]=isNaN(v)?0:v; }
+    cb();
+  };
+  if (cloudOk) {
+    try{ tg.CloudStorage.getItem(KEY, (err,val)=>apply(err ? local : (val || local))); }
+    catch(e){ apply(local); }
+  } else apply(local);
+}
+
+// Чем хуже знаешь слово, тем чаще оно выпадает
+let last = -1;
+function pick(filter){
+  const idx = [];
+  W.forEach((w,i)=>{ if(!filter || filter(w)) idx.push(i); });
+  let total = 0;
+  const weights = idx.map(i => { const w = (i===last && idx.length>1) ? 0 : (5 - boxes[i]) ** 2; total += w; return w; });
+  let r = Math.random() * total;
+  for (let k=0;k<idx.length;k++){ r -= weights[k]; if (r <= 0) { last = idx[k]; return idx[k]; } }
+  last = idx[idx.length-1]; return last;
+}
+const el = id => document.getElementById(id);
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+
+// ====== НАВИГАЦИЯ ======
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  el(name).classList.add('active');
+  window.scrollTo(0,0);
+  if (inTg && tg.BackButton && tg.isVersionAtLeast('6.1')) {
+    name==='menu' ? tg.BackButton.hide() : tg.BackButton.show();
+  }
+  if (name==='menu') renderMenu();
+  if (name==='cards') nextCard();
+  if (name==='quiz') { qRight=0; qWrong=0; nextQuiz(); }
+  if (name==='artikel') { aRight=0; aWrong=0; nextArt(); }
+  if (name==='stats') renderStats();
+}
+if (inTg && tg.BackButton) tg.BackButton.onClick(()=>go('menu'));
+
+function renderMenu(){
+  const learned = boxes.filter(b=>b>=3).length;
+  el('mProg').textContent = `Выучено ${learned} из ${W.length}`;
+  el('mBar').style.width = (learned / W.length * 100) + '%';
+}
+
+// ====== КАРТОЧКИ ======
+let cur = -1, flipped = false;
+function nextCard(){ cur = pick(); flipped = false; renderCard(); }
+function renderCard(){
+  const [a,d,r] = W[cur];
+  el('cArt').textContent = a;
+  el('cWord').textContent = d;
+  el('cTrans').textContent = flipped ? r : "";
+  el('cTap').style.display = flipped ? 'none' : 'block';
+  el('cBtns').style.visibility = flipped ? 'visible' : 'hidden';
+  el('cInfo').textContent = '●'.repeat(boxes[cur]) + '○'.repeat(4-boxes[cur]);
+}
+el('cFlash').onclick = () => { flipped = !flipped; renderCard(); };
+el('cYes').onclick = () => { boxes[cur] = Math.min(4, boxes[cur]+1); save(); hap('success'); nextCard(); };
+el('cNo').onclick  = () => { boxes[cur] = 0; save(); hap('warning'); nextCard(); };
+
+// ====== КВИЗ ======
+let qRight=0, qWrong=0, qLock=false;
+function nextQuiz(){
+  qLock = false;
+  const i = pick();
+  const [a,d,r] = W[i];
+  el('qArt').textContent = a;
+  el('qWord').textContent = d;
+  el('qFb').textContent = "";
+  el('qScore').textContent = `✓ ${qRight} · ✗ ${qWrong}`;
+  const others = shuffle(W.map((_,k)=>k).filter(k=>k!==i)).slice(0,3);
+  const opts = shuffle([i, ...others]);
+  const box = el('qOpts'); box.innerHTML = "";
+  opts.forEach(k=>{
+    const b = document.createElement('button');
+    b.className = 'opt'; b.textContent = W[k][2];
+    b.onclick = () => {
+      if (qLock) return; qLock = true;
+      if (k===i) { b.classList.add('right'); qRight++; boxes[i]=Math.min(4,boxes[i]+1); hap('success'); el('qFb').textContent='Richtig! 🎉'; }
+      else {
+        b.classList.add('wrong'); qWrong++; boxes[i]=0; hap('error');
+        [...box.children][opts.indexOf(i)].classList.add('right');
+        el('qFb').textContent='Falsch';
+      }
+      save();
+      el('qScore').textContent = `✓ ${qRight} · ✗ ${qWrong}`;
+      setTimeout(nextQuiz, k===i ? 800 : 1600);
+    };
+    box.appendChild(b);
+  });
+}
+
+// ====== АРТИКЛИ ======
+let aRight=0, aWrong=0, aCur=-1, aLock=false;
+function nextArt(){
+  aLock = false;
+  aCur = pick(w => w[0] !== "");
+  el('aWord').textContent = W[aCur][1];
+  el('aTrans').textContent = W[aCur][2];
+  el('aFb').textContent = "";
+  el('aScore').textContent = `✓ ${aRight} · ✗ ${aWrong}`;
+  document.querySelectorAll('#artikel [data-a]').forEach(b=>{ b.className='btn ghost'; });
+}
+document.querySelectorAll('#artikel [data-a]').forEach(b=>{
+  b.onclick = () => {
+    if (aLock) return; aLock = true;
+    const correct = W[aCur][0];
+    if (b.dataset.a === correct) { b.className='btn ok'; aRight++; hap('success'); el('aFb').textContent = `${correct} ${W[aCur][1]} ✓`; }
+    else {
+      b.className='btn bad'; aWrong++; hap('error');
+      document.querySelector(`#artikel [data-a="${correct}"]`).className='btn ok';
+      el('aFb').textContent = `Правильно: ${correct} ${W[aCur][1]}`;
+    }
+    el('aScore').textContent = `✓ ${aRight} · ✗ ${aWrong}`;
+    setTimeout(nextArt, b.dataset.a === correct ? 800 : 1600);
+  };
+});
+
+// ====== СТАТИСТИКА ======
+function renderStats(){
+  el('sLearned').textContent = boxes.filter(b=>b>=3).length;
+  el('sMid').textContent = boxes.filter(b=>b>=1 && b<3).length;
+  el('sNew').textContent = boxes.filter(b=>b===0).length;
+  el('sTotal').textContent = W.length;
+}
+el('sReset').onclick = () => {
+  const doReset = ok => { if(!ok) return; boxes.fill(0); save(); renderStats(); };
+  if (inTg && tg.showConfirm && tg.isVersionAtLeast('6.2')) tg.showConfirm('Сбросить весь прогресс?', doReset);
+  else doReset(confirm('Сбросить весь прогресс?'));
+};
+
+// ====== СТАРТ ======
+load(renderMenu);
+</script>
+</body>
+</html>
